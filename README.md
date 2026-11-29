@@ -73,3 +73,15 @@ npx @oxmumu3/dot-memory disconnect --agent hermes
 - `wiki/{projects,topics,sessions}/*.md`（ID 锁 + 16 位 `expectedHash` 写栅栏 + 派生 Timeline + 自动 `Change Log`）
 - `handoffs/YYYY-MM-DD.jsonl`（跨 Agent 收工交接事件流）
 - `backups/`（修改外部 Agent 配置前的原始备份）
+
+---
+
+## 致谢与设计灵感（Acknowledgments & Design Inspiration）
+
+`@oxmumu3/dot-memory` 是基于纯 Node ESM 与本机 Markdown / JSONL 的 **100% 独立洁净室（clean-room）实现**：仓库内零第三方源码复制、零 PostgreSQL/Docker 运行时依赖，并严格排除任何 `AGPL` / `GPL` 代码接触。以下开源项目在架构与算法层面为我们提供了关键灵感：
+
+- **[simplexai-labs/linger](https://github.com/simplexai-labs/linger)**：启发了 `4KB` 定额活体记忆预算、确定性原话子串核验（`quotedIn`）、夜间 `Dreaming` 代谢、零向量中英混合双路检索（Han bigram + RRF）、带引用守恒的 ID 锁 Markdown 实体档案，以及零 LLM 成本的一跳衰减联想召回（`Flashback`）。
+- **[openclaw/openclaw](https://github.com/openclaw/openclaw)**：启发了实体档案 16 位 `expectedHash` 乐观并发写栅栏、派生时间线（Timeline）投影、静默本地 Git 检查点、30 天休眠档案归档与压缩（`diet`），以及 0ms 中英触发词召回（`trigger-recall`）。
+- **[tinqiao-oss/engramory](https://github.com/tinqiao-oss/engramory)**、**[PerryLink/dsh-memento](https://github.com/PerryLink/dsh-memento)**、**[EternalNight996/memory-eternal](https://github.com/EternalNight996/memory-eternal)** 与 **[vshulcz/deja-vu](https://github.com/vshulcz/deja-vu)**：分别参考了防打穿 KV Cache 的增量注入纪律、版本化服务能力契约、候选提案与人工审定主存储分离，以及子会话（subagent）边界过滤规范。
+
+更多协议隔离清单与设计取舍说明见 [docs/DESIGN-BASELINE.md](./docs/DESIGN-BASELINE.md)。

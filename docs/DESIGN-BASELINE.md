@@ -10,6 +10,8 @@
 | **Permissive Reference Baselines** | `PerryLink/dsh-memento` | `Apache-2.0` | Adopted versioned service seam declaration (`ctx.dotMemory` + `features` capability list) and strict byte/char ceilings |
 | **Permissive Reference Baselines** | `EternalNight996/memory-eternal` | `MIT` | Adopted candidate-proposal vs human-approved main store separation and multi-client stdio MCP + CLI alignment |
 | **Permissive Reference Baselines** | `vshulcz/deja-vu` | `MIT` | Confirmed cross-agent boundary discipline (strict subagent/internal session filtering, non-blocking hooks) |
+| **Clean-Room Design Inspiration (0 Lines Copied)** | `simplexai-labs/linger` | `Modified Apache-2.0` | 0 lines of code copied; 0 `apps/web/` frontend reused; no hosted service. Clean-room reimplementation of `4KB` living memory, `quotedIn()` verbatim check, nocturnal `Dreaming`, bilingual zero-vector hybrid search, ID-locked entity wiki with citation conservation, and 1-hop decaying `Flashback` |
+| **Clean-Room Design Inspiration (0 Lines Copied)** | `openclaw/openclaw` | `MIT` | 0 lines of code copied. Clean-room reimplementation of 16-char `expectedHash` write fence, derived timeline projection, silent local Git checkpoints, 30-day dormant archive/diet, and 0ms `trigger-recall` |
 
 ## 2. Unique Architecture Differentiators
 
