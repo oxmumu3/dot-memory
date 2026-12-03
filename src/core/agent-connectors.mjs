@@ -712,7 +712,7 @@ export function connectAgent({
 
     const pluginDoc = {
       name: 'dot-memory-bridge',
-      version: '0.2.0',
+      version: '0.2.1',
       description: 'Record substantive Antigravity turn handoffs into @oxmumu3/dot-memory',
     };
     const hooksDoc = {

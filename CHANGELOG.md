@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-03)
+
+- **GitHub Showcase & Quiet UI Colophon**: Added live light/dark screenshots, shields.io badges, `@oxmumu3/dot-memory@latest` install copy, and the `oxmumu3` DSH ecosystem table to `README.md`; added a quiet token-native `<footer data-testid="dm-colophon">` colophon footer inside the DSH panel with links to the GitHub repository, Releases, and Issues.
+
 ## 0.2.0 (2026-11-28)
 
 - **One-Click Cross-Agent Connectors (`agent-connectors.mjs`)**: Auto-detect local agents and wire both Stop Hooks (0-token auto-capture) and stdio MCP servers without touching user-maintained `CLAUDE.md` / `AGENTS.md` files; creates automatic backups under `~/.local/share/dot-memory/backups/` before editing any config.

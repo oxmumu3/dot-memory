@@ -1,5 +1,13 @@
 # Dot 记忆总线 (`@oxmumu3/dot-memory`)
 
+[![npm version](https://img.shields.io/npm/v/@oxmumu3/dot-memory?color=2563eb&label=npm)](https://www.npmjs.com/package/@oxmumu3/dot-memory)
+[![npm downloads](https://img.shields.io/npm/dm/@oxmumu3/dot-memory?color=059669&label=downloads)](https://www.npmjs.com/package/@oxmumu3/dot-memory)
+[![GitHub stars](https://img.shields.io/github/stars/oxmumu3/dot-memory?style=flat&color=f59e0b)](https://github.com/oxmumu3/dot-memory/stargazers)
+[![License: MIT](https://img.shields.io/badge/license-MIT-64748b)](LICENSE)
+![DSH 0.2.2+](https://img.shields.io/badge/DeepSeek_Harness-0.2.2%2B-1e293b)
+
+> [更新日志 / Releases](https://github.com/oxmumu3/dot-memory/releases) · [问题反馈 / Issues](https://github.com/oxmumu3/dot-memory/issues)
+
 **跨 DeepSeek Harness、Antigravity、Claude Code、Codex、Hermes Agent、WorkBuddy 与 Cursor 的本地共享记忆总线：4KB 原话实证活体记忆、零向量实体 Wiki 与一键跨端 Hook + MCP 接入。**
 
 - **MIT License** · 作者：[牛村木木山 (`oxmumu3`)](https://github.com/oxmumu3/dot-memory)
@@ -19,16 +27,34 @@
 
 ---
 
+## 界面预览
+
+![活体记忆与日常面板（亮色）](https://raw.githubusercontent.com/oxmumu3/dot-memory/main/.github/images/living-light.png)
+
+<details>
+<summary>查看更多截图：跨 Agent 一键接入 & 实体 Wiki（暗色）</summary>
+
+![跨 Agent 一键接入状态](https://raw.githubusercontent.com/oxmumu3/dot-memory/main/.github/images/connect-light.png)
+
+![实体 Wiki 与关联时间线（暗色）](https://raw.githubusercontent.com/oxmumu3/dot-memory/main/.github/images/wiki-dark.png)
+
+</details>
+
+---
+
 ## 在 DeepSeek Harness 安装并一键打通本机全部 Agent
 
-```text
 1. 在 DeepSeek Harness 新建会话，点顶部「标准模式」下拉，切到「创造模式」。
 2. 复制下面这句话发给 Agent，弹出授权时点「允许」：
-请通过插件管理器，从 npm 官方源安装并启用 @oxmumu3/dot-memory@0.2.0。装好后先帮我检测本机已安装的其他 Agent（Antigravity / Claude Code / Codex / Hermes / WorkBuddy / Cursor），列出清单征得我同意后一键接入它们的 Stop Hook 与 dot-memory MCP，完成后打开左侧「Dot 记忆总线」核对连接状态。
-（也可以在「插件 -> 添加插件」直接填入 @oxmumu3/dot-memory@0.2.0 安装启用，再点开左侧「Dot 记忆总线 -> 本机连接」一键接入全部 Agent。）
-开源仓库与图文说明（觉得有帮助欢迎点个 Star）：
-https://github.com/oxmumu3/dot-memory
+
+```text
+请通过插件管理器，从 npm 官方源安装并启用 @oxmumu3/dot-memory@latest。完成后请核对版本和启用状态，再带我打开左侧「Dot 记忆总线」。
 ```
+
+（也可以在「插件 -> 添加插件」直接填入 `@oxmumu3/dot-memory@latest` 安装并启用；装好后点左侧「Dot 记忆总线 -> 本机连接」即可一键接入其他本机 Agent。）
+
+开源仓库与图文说明（觉得有帮助欢迎点个 Star）：  
+<https://github.com/oxmumu3/dot-memory>
 
 ---
 
@@ -85,3 +111,28 @@ npx @oxmumu3/dot-memory disconnect --agent hermes
 - **[tinqiao-oss/engramory](https://github.com/tinqiao-oss/engramory)**、**[PerryLink/dsh-memento](https://github.com/PerryLink/dsh-memento)**、**[EternalNight996/memory-eternal](https://github.com/EternalNight996/memory-eternal)** 与 **[vshulcz/deja-vu](https://github.com/vshulcz/deja-vu)**：分别参考了防打穿 KV Cache 的增量注入纪律、版本化服务能力契约、候选提案与人工审定主存储分离，以及子会话（subagent）边界过滤规范。
 
 更多协议隔离清单与设计取舍说明见 [docs/DESIGN-BASELINE.md](./docs/DESIGN-BASELINE.md)。
+
+---
+
+## 反馈、更新与同系列开源工具
+
+- **觉得有用欢迎点个 Star**：[oxmumu3/dot-memory](https://github.com/oxmumu3/dot-memory)
+- **发布记录 / 更新日志**：[GitHub Releases](https://github.com/oxmumu3/dot-memory/releases)
+- **Bug 反馈与功能建议**：[GitHub Issues](https://github.com/oxmumu3/dot-memory/issues)
+
+<details>
+<summary>牛村木木山 DSH 插件生态一览（@oxmumu3）</summary>
+
+| 项目 | 定位 | 仓库 |
+| --- | --- | --- |
+| **发现好插件** (`@oxmumu3/dsh-plugin-finder`) | 需求倒推检索、方案拼装与创造模式补齐 | [dsh-plugin-finder](https://github.com/oxmumu3/dsh-plugin-finder) |
+| **DSH Dot** (`@oxmumu3/dsh-project-companion`) | 电脑与手机微信/App 随身项目参谋 | [dsh-project-companion](https://github.com/oxmumu3/dsh-project-companion) |
+| **乐乐家庭助手** (`@oxmumu3/dsh-family-assistant`) | 家庭成员隔离微信日常小助手 | [dsh-family-assistant](https://github.com/oxmumu3/dsh-family-assistant) |
+| **AI 分身工作台** (`@oxmumu3/dsh-agent-twin`) | 满血隔离 AI 分身与 `/try` 体验大厅 | [ai-twin-starter](https://github.com/oxmumu3/ai-twin-starter) |
+| **顺带私教** (`@oxmumu3/dsh-incidental-learn`) | 日常协作防刷屏微学习卡与技能手账 | [dsh-incidental-learn](https://github.com/oxmumu3/dsh-incidental-learn) |
+| **Dot 记忆总线** (`@oxmumu3/dot-memory`) | 跨 AI 工具共享明文 Markdown 记忆库 | [dot-memory](https://github.com/oxmumu3/dot-memory) |
+| **Super Agent** (`@oxmumu3/dsh-superagent`) | 智能任务拆单分诊与多 Worktree 派工 | [dsh-superagent](https://github.com/oxmumu3/dsh-superagent) |
+
+</details>
+
+License: [MIT](LICENSE) · Author: [牛村木木山](https://github.com/oxmumu3)

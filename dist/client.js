@@ -194,6 +194,10 @@ const DM_CSS = [
   '  .dm-row-acts{width:100%;justify-content:flex-end}',
   '  .dm-connect-banner-acts{width:100%;justify-content:flex-end}',
   '}',
+  '.dm-colophon{margin-top:24px;padding-top:14px;border-top:1px solid var(--dm-line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;font-size:12px;color:var(--dm-ink3)}',
+  '.dm-colophon-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px}',
+  '.dm-colophon a{color:inherit;text-decoration:underline;text-decoration-color:var(--dm-line2);text-underline-offset:3px}',
+  '.dm-colophon a:hover{color:var(--dm-ink)}',
 ].join('\n');
 
 // Client bundle source for @oxmumu3/dot-memory (`Dot 记忆总线`).
@@ -990,6 +994,15 @@ function makeWorkbenchComponent(React, ctx, options) {
             ),
           ),
         ) : null,
+
+        h('footer', { className: 'dm-colophon', 'data-testid': 'dm-colophon' },
+          h('span', null, 'Dot 记忆总线 · 本地明文 Markdown · MIT'),
+          h('nav', { className: 'dm-colophon-links', 'aria-label': '开源项目链接' },
+            h('a', { href: 'https://github.com/oxmumu3/dot-memory', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub 开源页'),
+            h('a', { href: 'https://github.com/oxmumu3/dot-memory/releases', target: '_blank', rel: 'noopener noreferrer' }, '更新日志'),
+            h('a', { href: 'https://github.com/oxmumu3/dot-memory/issues', target: '_blank', rel: 'noopener noreferrer' }, '问题反馈'),
+          ),
+        ),
       ),
       h(EvidenceDialog, {
         item: evItem,

@@ -792,6 +792,15 @@ function makeWorkbenchComponent(React, ctx, options) {
             ),
           ),
         ) : null,
+
+        h('footer', { className: 'dm-colophon', 'data-testid': 'dm-colophon' },
+          h('span', null, 'Dot 记忆总线 · 本地明文 Markdown · MIT'),
+          h('nav', { className: 'dm-colophon-links', 'aria-label': '开源项目链接' },
+            h('a', { href: 'https://github.com/oxmumu3/dot-memory', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub 开源页'),
+            h('a', { href: 'https://github.com/oxmumu3/dot-memory/releases', target: '_blank', rel: 'noopener noreferrer' }, '更新日志'),
+            h('a', { href: 'https://github.com/oxmumu3/dot-memory/issues', target: '_blank', rel: 'noopener noreferrer' }, '问题反馈'),
+          ),
+        ),
       ),
       h(EvidenceDialog, {
         item: evItem,

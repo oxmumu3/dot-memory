@@ -32,7 +32,7 @@ export function apply(ctx, config = {}) {
 
   // Publish versioned capability seam for peer plugins (e.g. DSH.dot)
   const service = Object.freeze({
-    version: '0.2.0',
+    version: '0.2.1',
     features: Object.freeze(['living-memory', 'entity-wiki', 'handoff-bus', 'hybrid-search', 'flashback', 'agent-connectors']),
     store,
   });

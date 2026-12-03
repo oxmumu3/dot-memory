@@ -185,4 +185,8 @@ export const DM_CSS = [
   '  .dm-row-acts{width:100%;justify-content:flex-end}',
   '  .dm-connect-banner-acts{width:100%;justify-content:flex-end}',
   '}',
+  '.dm-colophon{margin-top:24px;padding-top:14px;border-top:1px solid var(--dm-line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;font-size:12px;color:var(--dm-ink3)}',
+  '.dm-colophon-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px}',
+  '.dm-colophon a{color:inherit;text-decoration:underline;text-decoration-color:var(--dm-line2);text-underline-offset:3px}',
+  '.dm-colophon a:hover{color:var(--dm-ink)}',
 ].join('\n');

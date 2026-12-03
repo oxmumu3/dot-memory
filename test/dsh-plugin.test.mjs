@@ -52,7 +52,7 @@ test('DSH host entry enforces double-mount guard, pre-step KV-cache delta inject
     const dispose1 = apply(ctx, { homeDir: home });
     const dispose2 = apply(ctx, { homeDir: home });
     assert.equal(tools.length, 6);
-    assert.equal(services.get('dotMemory').version, '0.2.0');
+    assert.equal(services.get('dotMemory').version, '0.2.1');
     assert.ok(services.get('dotMemory').features.includes('agent-connectors'));
     assert.equal(typeof dispose2, 'function');
 
@@ -161,4 +161,58 @@ test('Host routes block cross-site POST writes and handle memory/handoff/connect
     fs.rmSync(home, { recursive: true, force: true });
     fs.rmSync(fakeUserHome, { recursive: true, force: true });
   }
+});
+
+test('dist/client.js renders quiet GitHub colophon footer with GitHub, Releases, and Issues links', async () => {
+  const vm = await import('node:vm');
+  const code = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'dist', 'client.js'), 'utf8');
+  let loaded = null;
+  const React = {
+    Fragment: 'Fragment',
+    createElement: (type, props, ...children) => ({
+      type,
+      props: props ?? {},
+      children: children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false && c !== true),
+    }),
+    useState: init => [typeof init === 'function' ? init() : init, () => {}],
+    useEffect: () => {},
+    useRef: init => ({ current: init }),
+    useMemo: fn => fn(),
+    useCallback: fn => fn,
+  };
+  vm.runInNewContext(code, {
+    window: { __ModuleLoader__: { load: entry => { loaded = entry; } } },
+    document: { createElement: () => ({ dataset: {}, textContent: '', remove() {} }), head: { appendChild() {} }, getElementById: () => null },
+    AbortController, AbortSignal, setTimeout, clearTimeout, URL, console,
+    fetch: async () => ({ ok: true, json: async () => ({ snapshot: {}, connections: { summary: {}, agents: [] } }) }),
+  });
+  const mod = loaded.factory(() => React);
+  const regs = [];
+  mod.apply({
+    effect: fn => fn(),
+    slots: { inject: (_n, fn) => fn(), register: (opts, Comp) => { regs.push({ opts, Comp }); return () => {}; } },
+  });
+  const Main = regs.find(r => r.opts.name === 'main').Comp;
+  const expand = n => {
+    if (!n || typeof n !== 'object') return n;
+    if (Array.isArray(n)) return n.map(expand);
+    if (typeof n.type === 'function') return expand(n.type({ ...(n.props || {}), children: n.children }));
+    return { ...n, children: (n.children || []).map(expand) };
+  };
+  const findAll = (n, p, acc = []) => {
+    if (!n || typeof n !== 'object') return acc;
+    if (Array.isArray(n)) { n.forEach(x => findAll(x, p, acc)); return acc; }
+    if (p(n)) acc.push(n);
+    (n.children || []).forEach(c => findAll(c, p, acc));
+    return acc;
+  };
+  const tree = expand(React.createElement(Main, {}));
+  const footer = findAll(tree, n => n.type === 'footer' && n.props?.['data-testid'] === 'dm-colophon')[0];
+  assert.ok(footer);
+  const links = findAll(footer, n => n.type === 'a');
+  assert.deepEqual(links.map(a => [a.props.href, a.props.target, a.props.rel]), [
+    ['https://github.com/oxmumu3/dot-memory', '_blank', 'noopener noreferrer'],
+    ['https://github.com/oxmumu3/dot-memory/releases', '_blank', 'noopener noreferrer'],
+    ['https://github.com/oxmumu3/dot-memory/issues', '_blank', 'noopener noreferrer'],
+  ]);
 });
