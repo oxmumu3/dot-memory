@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 (2026-12-05)
+
+- **Codex Nested Rollout Parsing (`handoff-bus.mjs`)**: Parses nested Codex rollout JSONL events (`turn_context`, `response_item` `message`/`function_call`/`custom_tool_call`, `event_msg` `user_message`/`task_complete`/`agent_message`), filters Codex `AGENTS.md` / `<app-context>` preambles, and expands transcript tail scan window to `131072` bytes.
+- **Codex Stop Hook Trust Detection (`agent-connectors.mjs`)**: Detects `[hooks.state."<hooksPath>:stop:<idx>:0"]` trust approval in `~/.codex/config.toml` (`hookTrusted`) read-only without mutating external trust state.
+
 ## 0.2.1 (2026-12-03)
 
 - **GitHub Showcase & Quiet UI Colophon**: Added live light/dark screenshots, shields.io badges, `@oxmumu3/dot-memory@latest` install copy, and the `oxmumu3` DSH ecosystem table to `README.md`; added a quiet token-native `<footer data-testid="dm-colophon">` colophon footer inside the DSH panel with links to the GitHub repository, Releases, and Issues.

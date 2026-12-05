@@ -87,6 +87,23 @@ export function normalizeHandoff(input = {}, { now = new Date() } = {}) {
   };
 }
 
+const CODEX_MUTATING_TOOL_RE = /write|edit|replace|apply_patch|run_command|shell|exec|bash/iu;
+const CODEX_PREAMBLE_RE = /^\s*(?:#\s*AGENTS\.md\s+instructions\s+for\b|<(?:app-context|environment_context|permissions\s+instructions|collaboration_mode|codex_apps_client_time_context|multi_agent_role|multi_agent_mode|tools)\b)/iu;
+
+function extractContentText(content) {
+  if (typeof content === 'string') return content.trim();
+  if (!Array.isArray(content)) return '';
+  const parts = [];
+  for (const part of content) {
+    if (typeof part === 'string' && part.trim()) {
+      parts.push(part.trim());
+    } else if (part && typeof part === 'object' && typeof part.text === 'string' && part.text.trim()) {
+      parts.push(part.text.trim());
+    }
+  }
+  return parts.join('\n').trim();
+}
+
 /**
  * Extracts a normalized handoff from Stop-hook JSON payloads across Antigravity,
  * Claude Code, and Codex (gracefully falling back across field names).
@@ -99,13 +116,12 @@ export function extractHandoffFromStopPayload(agent, payload = {}, { now = new D
   }
   if (isGoogleProtected(payload)) return { skipped: true, reason: 'privacy_blocked' };
 
-  const workspacePath = String(
+  let workspacePath = String(
     payload.cwd || payload.workspacePath ||
     (Array.isArray(payload.workspacePaths) ? payload.workspacePaths[0] : '') ||
     (Array.isArray(payload.workspace_roots) ? payload.workspace_roots[0] : '') ||
     '',
   ).trim();
-  const workspace = squash(payload.workspace || (workspacePath ? path.basename(workspacePath) : '') || payload.platform || agent, 80);
   const sessionId = squash(
     payload.conversationId || payload.sessionId || payload.session_id || payload.thread_id || payload.session_key || payload.chat_id || 'unknown',
     120,
@@ -133,7 +149,7 @@ export function extractHandoffFromStopPayload(agent, payload = {}, { now = new D
     try {
       if (fs.existsSync(transcriptPath)) {
         const stat = fs.statSync(transcriptPath);
-        const start = Math.max(0, stat.size - 65536);
+        const start = Math.max(0, stat.size - 131072);
         const fd = fs.openSync(transcriptPath, 'r');
         let lastUserTs = 0;
         let lastStepTs = 0;
@@ -147,28 +163,64 @@ export function extractHandoffFromStopPayload(agent, payload = {}, { now = new D
               const tsMs = Date.parse(row?.created_at || row?.timestamp || '');
               if (Number.isFinite(tsMs)) lastStepTs = Math.max(lastStepTs, tsMs);
               const rType = String(row?.type || '').toUpperCase();
-              if (rType === 'USER_INPUT' || row?.role === 'user') {
-                const t = row.text || row.content || '';
-                if (typeof t === 'string' && t.trim()) transcriptPrompt = t.trim();
+              const nested = row?.payload && typeof row.payload === 'object' ? row.payload : null;
+
+              if (rType === 'TURN_CONTEXT' && nested && !workspacePath && typeof nested.cwd === 'string' && nested.cwd.trim()) {
+                workspacePath = nested.cwd.trim();
+              } else if (rType === 'RESPONSE_ITEM' && nested) {
+                const pType = String(nested.type || '').toLowerCase();
+                if (pType === 'message') {
+                  const pRole = String(nested.role || '').toLowerCase();
+                  const text = extractContentText(nested.content);
+                  if (pRole === 'user' && text && !CODEX_PREAMBLE_RE.test(text)) {
+                    transcriptPrompt = text;
+                    if (Number.isFinite(tsMs)) {
+                      lastUserTs = tsMs;
+                      toolCalls = 0;
+                      mutatedFiles = 0;
+                    }
+                  } else if (pRole === 'assistant' && text) {
+                    transcriptReply = text;
+                  }
+                } else if (pType === 'function_call' || pType === 'custom_tool_call') {
+                  toolCalls += 1;
+                  if (CODEX_MUTATING_TOOL_RE.test(String(nested.name || ''))) mutatedFiles += 1;
+                }
+              } else if (rType === 'EVENT_MSG' && nested) {
+                const pType = String(nested.type || '').toLowerCase();
+                if (pType === 'user_message' && typeof nested.message === 'string' && nested.message.trim()) {
+                  transcriptPrompt = nested.message.trim();
+                  if (Number.isFinite(tsMs)) {
+                    lastUserTs = tsMs;
+                    toolCalls = 0;
+                    mutatedFiles = 0;
+                  }
+                } else if (pType === 'task_complete' || pType === 'agent_message') {
+                  const msg = nested.last_agent_message || nested.message || '';
+                  if (typeof msg === 'string' && msg.trim()) transcriptReply = msg.trim();
+                }
+              } else if (rType === 'USER_INPUT' || row?.role === 'user') {
+                const t = extractContentText(row.text || row.content || '');
+                if (t && !CODEX_PREAMBLE_RE.test(t)) transcriptPrompt = t;
                 if (Number.isFinite(tsMs)) {
                   lastUserTs = tsMs;
                   toolCalls = 0;
                   mutatedFiles = 0;
                 }
               } else if (rType === 'PLANNER_RESPONSE' || row?.role === 'assistant' || row?.role === 'model') {
-                const t = row.response || row.text || row.content || '';
-                if (typeof t === 'string' && t.trim()) transcriptReply = t.trim();
+                const t = extractContentText(row.response || row.text || row.content || '');
+                if (t) transcriptReply = t;
                 const calls = Array.isArray(row.tool_calls) ? row.tool_calls : (Array.isArray(row.toolCalls) ? row.toolCalls : []);
                 if (calls.length > 0) {
                   toolCalls += calls.length;
                   for (const c of calls) {
                     const cname = String(c?.name || c?.toolName || c?.function?.name || '');
-                    if (/write|edit|replace|run_command|bash/i.test(cname)) mutatedFiles += 1;
+                    if (CODEX_MUTATING_TOOL_RE.test(cname)) mutatedFiles += 1;
                   }
                 }
               } else if (rType === 'TOOL_CALL' || row?.toolName) {
                 toolCalls += 1;
-                if (/write|edit|replace|run_command|bash/i.test(String(row.toolName || row.name || ''))) mutatedFiles += 1;
+                if (CODEX_MUTATING_TOOL_RE.test(String(row.toolName || row.name || ''))) mutatedFiles += 1;
               }
             } catch {}
           }
@@ -181,6 +233,8 @@ export function extractHandoffFromStopPayload(agent, payload = {}, { now = new D
       }
     } catch {}
   }
+
+  const workspace = squash(payload.workspace || (workspacePath ? path.basename(workspacePath) : '') || payload.platform || agent, 80);
 
   if (!isSignificantTurn({ status, durationSec, toolCalls, mutatedFiles, explicit })) {
     return { skipped: true, reason: 'below_significance_threshold' };

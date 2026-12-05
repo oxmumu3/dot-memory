@@ -213,3 +213,35 @@ test('runDreaming preserves removedRules anti-amnesia invariant', () => {
   assert.equal(res2.memory.items.length, 0);
   assert.ok(res2.memory.removedRules.includes(ruleId));
 });
+
+test('extractHandoffFromStopPayload parses nested Codex rollout JSONL with response_item and task_complete', () => {
+  const dir = makeTempHome();
+  try {
+    const rolloutPath = path.join(dir, 'rollout-codex.jsonl');
+    const rows = [
+      { timestamp: '2026-12-04T14:45:31.000Z', type: 'turn_context', payload: { cwd: '/Users/demo/alpha-app' } },
+      { timestamp: '2026-12-04T14:45:31.100Z', type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '# AGENTS.md instructions for /Users/demo/alpha-app\nSystem rules' }] } },
+      { timestamp: '2026-12-04T14:45:32.000Z', type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '核对星云网关卡住的附件续交权限' }] } },
+      { timestamp: '2026-12-04T14:45:35.000Z', type: 'response_item', payload: { type: 'custom_tool_call', name: 'exec', call_id: 'c1' } },
+      { timestamp: '2026-12-04T14:45:38.000Z', type: 'response_item', payload: { type: 'function_call', name: 'apply_patch', call_id: 'c2' } },
+      { timestamp: '2026-12-04T14:45:42.000Z', type: 'event_msg', payload: { type: 'task_complete', last_agent_message: '已排查出三笔附件续交权限阻塞，补齐后可继续推进。' } },
+    ];
+    fs.writeFileSync(rolloutPath, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
+
+    const extracted = extractHandoffFromStopPayload('codex', {
+      session_id: 'codex-rollout-1',
+      transcript_path: rolloutPath,
+    }, { now: '2026-12-04T14:45:45Z' });
+
+    assert.equal(extracted.skipped, false);
+    assert.equal(extracted.handoff.agent, 'codex');
+    assert.equal(extracted.handoff.workspace, 'alpha-app');
+    assert.equal(extracted.handoff.toolCalls, 2);
+    assert.equal(extracted.handoff.mutatedFiles, 2);
+    assert.equal(extracted.handoff.durationSec, 10);
+    assert.match(extracted.handoff.title, /核对星云网关/);
+    assert.match(extracted.handoff.summary, /三笔附件续交权限阻塞/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -560,21 +560,28 @@ export function detectAgentConnections({
     const mcpTarget = path.join(home, '.codex', 'config.toml');
     const installed = fs.existsSync(path.join(home, '.codex'));
     const hooksDoc = readJsonSafe(hookTarget, {});
-    const hookConnected = isDotMemoryCommandEntry(hooksDoc?.hooks?.Stop || []);
+    const stopEntries = Array.isArray(hooksDoc?.hooks?.Stop) ? hooksDoc.hooks.Stop : [];
+    const stopIndex = stopEntries.findIndex((entry) => isDotMemoryCommandEntry(entry));
+    const hookConnected = stopIndex >= 0;
     const tomlText = fs.existsSync(mcpTarget) ? fs.readFileSync(mcpTarget, 'utf8') : '';
     const mcpConnected = detectCodexMcpConnected(tomlText);
+    const trustKey = `${hookTarget}:stop:${stopIndex}:0`;
+    const hookTrusted = hookConnected && tomlText.includes(`[hooks.state.${JSON.stringify(trustKey)}]`);
     agents.push({
       id: 'codex',
       label: AGENT_META.get('codex').label,
       installed,
       hookSupported: true,
       hookConnected,
+      hookTrusted,
       mcpSupported: true,
       mcpConnected,
       fullyConnected: hookConnected && mcpConnected,
       hookTarget,
       mcpTarget,
-      note: '首次触发 Stop Hook 时请在 Codex 点击允许一次；MCP 写入 ~/.codex/config.toml',
+      note: hookConnected && !hookTrusted
+        ? 'Stop Hook 已写入但尚未在 Codex 授权信任（请在 Codex 弹出 Hook 确认时点允许一次）；MCP 写入 ~/.codex/config.toml'
+        : '首次触发 Stop Hook 时请在 Codex 点击允许一次；MCP 写入 ~/.codex/config.toml',
     });
   }
 
