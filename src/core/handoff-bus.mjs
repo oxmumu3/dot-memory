@@ -289,9 +289,10 @@ export class HandoffBus {
     return path.join(this.handoffsDir, `${dayKey}.jsonl`);
   }
 
-  list({ limit = 50, agent = null, workspace = null, status = null, sinceDays = 14 } = {}) {
+  list({ limit = 50, agent = null, workspace = null, status = null, sinceDays = 14, now = new Date() } = {}) {
     if (!fs.existsSync(this.handoffsDir)) return [];
-    const cutoffMs = Date.now() - Math.max(1, Number(sinceDays) || 14) * 86_400_000;
+    const nowMs = now instanceof Date ? now.getTime() : Date.parse(now);
+    const cutoffMs = (Number.isFinite(nowMs) ? nowMs : Date.now()) - Math.max(1, Number(sinceDays) || 14) * 86_400_000;
     const files = fs.readdirSync(this.handoffsDir)
       .filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/u.test(f))
       .sort()
@@ -325,7 +326,7 @@ export class HandoffBus {
     const entry = normalizeHandoff(input, { now });
     ensurePrivateDir(this.rootDir);
     ensurePrivateDir(this.handoffsDir);
-    const recent = this.list({ limit: 80, sinceDays: 3 });
+    const recent = this.list({ limit: 80, sinceDays: 3, now });
     const existing = recent.find((r) => r.dedupKey === entry.dedupKey);
     if (existing) return { appended: false, duplicate: true, handoff: existing };
 

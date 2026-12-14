@@ -152,7 +152,7 @@ export class DotMemoryStore {
     return syncEntityWikiIncremental({
       entityWiki: this.wiki,
       workspaces: workspaces ?? cfg.workspaces,
-      handoffs: this.handoffs.list({ limit: 80, sinceDays: 14 }),
+      handoffs: this.handoffs.list({ limit: 80, sinceDays: 14, now }),
       workspaceDocs: workspaceDocs ?? [],
       dossiers: dossiers ?? [],
       memoryItems: mem.items,
@@ -165,7 +165,7 @@ export class DotMemoryStore {
   dream({ observations = [], workspaceProgress = [], force = false, now = new Date() } = {}) {
     this.ensureInitialized();
     const cfg = this.getConfig();
-    const recentHandoffs = this.handoffs.list({ limit: 80, sinceDays: 14 });
+    const recentHandoffs = this.handoffs.list({ limit: 80, sinceDays: 14, now });
     const res = runDreaming({
       memory: this.getLivingMemory(),
       observations,
