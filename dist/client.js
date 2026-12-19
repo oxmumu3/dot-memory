@@ -369,6 +369,9 @@ function makeAddDialog(React) {
     var _text = React.useState('');
     var text = _text[0];
     var setText = _text[1];
+    var savingRef = React.useRef(false);
+    var [saving, setSaving] = React.useState(false);
+    var [saveError, setSaveError] = React.useState('');
 
     React.useEffect(function () {
       var el = ref.current;
@@ -380,13 +383,23 @@ function makeAddDialog(React) {
       }
     }, [open]);
 
-    function submit(e) {
+    async function submit(e) {
       e.preventDefault();
-      if (!text.trim()) return;
-      props.onSubmit({ bucket: bucket, topic: topic.trim() || undefined, text: text.trim() });
-      setText('');
-      setTopic('');
-      props.onClose();
+      if (savingRef.current || !text.trim()) return;
+      savingRef.current = true;
+      setSaving(true);
+      setSaveError('');
+      try {
+        await props.onSubmit({ bucket: bucket, topic: bucket === 'focus' ? topic.trim() || undefined : undefined, text: text.trim() });
+        setText('');
+        setTopic('');
+        props.onClose();
+      } catch (err) {
+        setSaveError(err && err.message ? err.message : '暂时无法保存，请稍后重试。');
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
     }
 
     return h('dialog', {
@@ -399,13 +412,14 @@ function makeAddDialog(React) {
       open ? h('form', { onSubmit: submit },
         h('div', { className: 'dm-dlg-head' },
           h('h2', { className: 'dm-dlg-title' }, '新增活体记忆'),
-          h('button', { type: 'button', className: 'dm-btn ghost sm', onClick: props.onClose }, '取消'),
+          h('button', { type: 'button', className: 'dm-btn ghost sm', onClick: props.onClose }, saving ? '收起' : '取消'),
         ),
         h('div', { className: 'dm-dlg-body' },
           h('label', null,
             h('div', { className: 'dm-eyebrow', style: { marginBottom: '4px' } }, '分栏类别'),
             h('select', {
               className: 'dm-select',
+              disabled: saving,
               value: bucket,
               onChange: function (e) { setBucket(e.target.value); },
             },
@@ -419,6 +433,7 @@ function makeAddDialog(React) {
             h('input', {
               className: 'dm-input',
               placeholder: '例如：dot-memory',
+              disabled: saving,
               value: topic,
               onChange: function (e) { setTopic(e.target.value); },
             }),
@@ -430,14 +445,17 @@ function makeAddDialog(React) {
               rows: 3,
               required: true,
               placeholder: '例如：对外代码仓库统一用 oxmumu3，简体中文优先。',
+              disabled: saving,
               value: text,
               onChange: function (e) { setText(e.target.value); },
             }),
           ),
         ),
+        saveError ? h('p', { role: 'alert', 'data-testid': 'dm-save-error',
+          style: { padding: '0 18px 12px', color: 'var(--dm-bad)', overflowWrap: 'anywhere' } }, saveError) : null,
         h('div', { className: 'dm-dlg-foot' },
-          h('button', { type: 'button', className: 'dm-btn line sm', onClick: props.onClose }, '取消'),
-          h('button', { type: 'submit', className: 'dm-btn solid sm', 'data-testid': 'dm-add-submit' }, '保存进记忆库'),
+          h('button', { type: 'button', className: 'dm-btn line sm', onClick: props.onClose }, saving ? '收起' : '取消'),
+          h('button', { type: 'submit', className: 'dm-btn solid sm', 'data-testid': 'dm-add-submit', disabled: saving || !text.trim() }, saving ? '正在保存…' : '保存进记忆库'),
         ),
       ) : null,
     );
@@ -474,6 +492,8 @@ function makeWorkbenchComponent(React, ctx, options) {
     var _searchHits = React.useState(null);
     var searchHits = _searchHits[0];
     var setSearchHits = _searchHits[1];
+    var searchRevision = React.useRef(0);
+    var [searchStatus, setSearchStatus] = React.useState('');
     var _notice = React.useState(null);
     var notice = _notice[0];
     var setNotice = _notice[1];
@@ -510,10 +530,22 @@ function makeWorkbenchComponent(React, ctx, options) {
       loadView();
     }, []);
 
+    function requestAction(action, payload) {
+      return onActionOverride ? onActionOverride(action, payload) : postAction(action, payload);
+    }
+
+    async function addMemory(payload) {
+      var res = await requestAction('add_memory', payload);
+      if (!res || res.ok !== true || res.action !== 'add_memory' || !res.item) {
+        throw new Error('未能确认保存结果，草稿仍在。请先核对记忆列表。');
+      }
+      if (res.snapshot) setSnapshot(res.snapshot);
+      flash('已保存至活体记忆', 'ok');
+    }
+
     function dispatch(action, payload, okMsg) {
       setBusy(true);
-      var runner = onActionOverride ? onActionOverride(action, payload) : postAction(action, payload);
-      return Promise.resolve(runner).then(function (res) {
+      return Promise.resolve(requestAction(action, payload)).then(function (res) {
         setBusy(false);
         if (res && res.snapshot) setSnapshot(res.snapshot);
         if (res && res.connections) setConnections(res.connections);
@@ -562,12 +594,29 @@ function makeWorkbenchComponent(React, ctx, options) {
       ? handoffs
       : handoffs.filter(function (x) { return x.agent === agentFilter; });
 
-    function runSearch(e) {
+    function updateSearch(value) {
+      searchRevision.current++;
+      setSearchQ(value);
+      setSearchHits(null);
+      setSearchStatus('');
+    }
+
+    async function runSearch(e) {
       e.preventDefault();
-      if (!searchQ.trim()) { setSearchHits(null); return; }
-      dispatch('search', { query: searchQ.trim(), limit: 10 }).then(function (res) {
-        if (res && res.result) setSearchHits(res.result.hits || []);
-      });
+      var query = searchQ.trim();
+      if (!query) { updateSearch(''); return; }
+      var revision = ++searchRevision.current;
+      setSearchHits(null);
+      setSearchStatus('正在检索…');
+      try {
+        var res = await requestAction('search', { query: query, limit: 10 });
+        if (revision !== searchRevision.current) return;
+        if (!Array.isArray(res?.result?.hits)) throw new Error('检索结果暂时不可用，请重试。');
+        setSearchHits(res.result.hits);
+        setSearchStatus('');
+      } catch (err) {
+        if (revision === searchRevision.current) setSearchStatus(err?.message || '检索失败，请重试。');
+      }
     }
 
     var mcpSnippetObj = (connections && connections.snippets && connections.snippets.mcpServer)
@@ -806,16 +855,17 @@ function makeWorkbenchComponent(React, ctx, options) {
               className: 'dm-input',
               placeholder: '零向量混合检索活体记忆、实体档案与跨端交接…',
               value: searchQ,
-              onChange: function (e) { setSearchQ(e.target.value); },
+              onChange: function (e) { updateSearch(e.target.value); },
             }),
             h('button', { type: 'submit', className: 'dm-btn solid sm' }, '检索'),
-            searchHits ? h('button', {
+            searchQ ? h('button', {
               type: 'button',
               className: 'dm-btn line sm',
-              onClick: function () { setSearchHits(null); setSearchQ(''); },
+              onClick: function () { updateSearch(''); },
             }, '清除') : null,
           ),
 
+          searchStatus ? h('p', { role: 'status' }, searchStatus) : null,
           searchHits ? h('section', { className: 'dm-section' },
             h('div', { className: 'dm-section-head' },
               h('h2', { className: 'dm-section-title' }, '混合检索结果（' + searchHits.length + ' 条）'),
@@ -1013,7 +1063,7 @@ function makeWorkbenchComponent(React, ctx, options) {
       h(AddDialog, {
         open: addOpen,
         onClose: function () { setAddOpen(false); },
-        onSubmit: function (payload) { dispatch('add_memory', payload, '已保存至活体记忆'); },
+        onSubmit: addMemory,
       }),
     );
   };

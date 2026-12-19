@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- 保留未保存的记忆内容和主题，保存失败可修改重试。收到明确的成功回执后才清空草稿。
+- 检索条件变化或清空后，旧请求的结果和报错不会再覆盖当前页面。
+
 ## 0.2.2 (2026-12-05)
 
 - **Codex Nested Rollout Parsing (`handoff-bus.mjs`)**: Parses nested Codex rollout JSONL events (`turn_context`, `response_item` `message`/`function_call`/`custom_tool_call`, `event_msg` `user_message`/`task_complete`/`agent_message`), filters Codex `AGENTS.md` / `<app-context>` preambles, and expands transcript tail scan window to `131072` bytes.
