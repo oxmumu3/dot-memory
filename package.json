@@ -1,6 +1,6 @@
 {
   "name": "@oxmumu3/dot-memory",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": false,
   "license": "MIT",
   "type": "module",
@@ -88,6 +88,6 @@
   },
   "engines": {
     "node": ">=22.0.0",
-    "dsh": ">=0.2.2-rc.2 <0.4.0-0"
+    "dsh": ">=0.2.2-rc.2 <0.4.0-0 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2"
   }
 }
